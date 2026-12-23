@@ -9,22 +9,28 @@
   body { font-family: -apple-system, system-ui, Segoe UI, Roboto, sans-serif;
          margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
          background: #101418; color: #e8edf2; }
-  .card { padding: 28px; max-width: 420px; width: 100%; text-align: center; }
-  h1 { font-size: 1.25rem; margin: 0 0 10px; }
-  .ip { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.05rem;
-        background: #1b232c; border-radius: 10px; padding: 12px; margin: 14px 0; word-break: break-all; }
-  a.btn { display: inline-block; margin-top: 12px; padding: 14px 22px; border-radius: 12px;
-          background: #2ea6ff; color: #06131f; font-weight: 600; text-decoration: none; font-size: 1.05rem; }
-  .hint { color: #8ea0b0; font-size: .85rem; margin-top: 18px; line-height: 1.4; }
+  .card { padding: 24px; max-width: 440px; width: 100%; }
+  h1 { font-size: 1.2rem; margin: 0 0 8px; text-align: center; }
+  .ip { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .98rem;
+        background: #1b232c; border-radius: 10px; padding: 10px; margin: 12px 0; word-break: break-all;
+        text-align: center; }
+  a.btn { display: block; margin: 10px 0; padding: 15px 18px; border-radius: 12px;
+          text-decoration: none; font-weight: 600; font-size: 1.02rem; text-align: center; }
+  .temp { background: #2ea6ff; color: #06131f; }
+  .perm { background: #e0b23a; color: #221a00; }
+  .small { color: #8ea0b0; font-size: .82rem; text-align: center; margin-top: 10px; line-height: 1.4; }
+  .warn { color: #c98; font-size: .8rem; text-align: center; margin-top: 4px; }
 </style>
 </head>
 <body>
 <div class="card">
   <h1 id="title">Detectando tu IP…</h1>
   <div class="ip" id="ipbox">…</div>
-  <a class="btn" id="btn" href="#" hidden>Abrir Telegram y autorizar</a>
-  <p class="hint">Abre el chat del bot y envía tu IP para habilitar 22/80/443 por 2 horas.<br>
-  Si no se abre solo, tocá el botón.</p>
+  <a class="btn temp" id="btemp" href="#" hidden>Temporal — habilitar 2 horas</a>
+  <a class="btn perm" id="bperm" href="#" hidden>Permanente — es mi nueva IP de casa</a>
+  <p class="warn" id="warn" hidden>La permanente reemplaza la IP de casa anterior.</p>
+  <p class="small">Cada botón abre el chat del bot y le envía tu IP para abrir 22/80/443.</p>
+  <p class="small">Si no abre Telegram, tocá de nuevo el botón.</p>
 </div>
 <script>
 const BOT = 'adgHermesBot';
@@ -39,21 +45,25 @@ const j = async (u) => {
     j('https://api.ipify.org?format=json'),
     j('https://api6.ipify.org?format=json'),
   ]);
-  const parts = [];
-  if (v4) parts.push('fw-' + v4.replace(/\./g, '-'));
-  if (v6) parts.push('fw6-' + v6.replace(/:/g, '-'));
   const box = document.getElementById('ipbox');
   const title = document.getElementById('title');
-  const btn = document.getElementById('btn');
-  box.textContent = parts.length ? [v4, v6].filter(Boolean).join('  /  ') : 'no pude detectar la IP';
-  if (parts.length) {
-    const url = 'https://t.me/' + BOT + '?start=' + parts.join('_');
-    btn.href = url; btn.hidden = false;
-    title.textContent = 'Listo — abriendo Telegram…';
-    setTimeout(() => { location.href = url; }, 700);
-  } else {
-    title.textContent = 'No pude detectar tu IP';
+  box.textContent = [v4, v6].filter(Boolean).join('  /  ') || 'no pude detectar la IP';
+  if (!v4 && !v6) { title.textContent = 'No pude detectar tu IP'; return; }
+  const tparts = [], pparts = [];
+  if (v4) {
+    tparts.push('fw-' + v4.replace(/\./g, '-'));
+    pparts.push('fwp-' + v4.replace(/\./g, '-'));
   }
+  if (v6) {
+    tparts.push('fw6-' + v6.replace(/:/g, '-'));
+    pparts.push('fwp6-' + v6.replace(/:/g, '-'));
+  }
+  const link = (parts) => 'https://t.me/' + BOT + '?start=' + parts.join('_');
+  const bt = document.getElementById('btemp'), bp = document.getElementById('bperm');
+  bt.href = link(tparts); bt.hidden = false;
+  bp.href = link(pparts); bp.hidden = false;
+  document.getElementById('warn').hidden = false;
+  title.textContent = 'Elegí una opción';
 })();
 </script>
 </body>
